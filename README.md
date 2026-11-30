@@ -18,8 +18,6 @@
 
 ---
 
-<div align="justify">
-
 ## 📌 Executive Summary & Research Abstract
 
 **ARQuest** is an advanced mobile-based campus exploration and institutional accreditation support platform designed for Western Mindanao State University (WMSU). It integrates native 6DoF Spatial Augmented Reality (AR), self-sovereign campus pedestrian pathfinding, two-stage battery-optimized GPS geofencing, interactive 3D architectural digital twins, and equirectangular 360° virtual walkthroughs into a unified distributed ecosystem.
@@ -81,6 +79,141 @@ The system addresses the spatial disorientation experienced by freshmen and camp
 
 ---
 
+## 🛠 Tech Stack
+
+| Layer | Technology |
+|-------|------------|
+| **Mobile** | Expo SDK 56 · React Native 0.85 · React 19 · expo-router |
+| **Native AR** | `@reactvision/react-viro` (ARCore / ARKit) |
+| **3D/360° Viewer** | Three.js 0.184 in `react-native-webview` |
+| **Mapping** | Mapbox GL JS (mobile WebView + web `react-map-gl`) |
+| **Backend** | Django 5.2 + Django REST Framework |
+| **Database** | PostgreSQL |
+| **Admin Dashboard** | React 19 · Vite · Tailwind 4 |
+| **Media Storage** | Cloudinary or AWS S3 |
+| **Model Optimization** | `gltf-transform` + Draco (~99% GLB reduction) |
+| **Routing Engine** | Custom A* in `apps.navigation` |
+
+---
+
+## Project Structure
+
+```
+ARQuest/
+├── backend/                    # Django REST API
+│   ├── apps/
+│   │   ├── authentication/     # User, OTP, JWT, RBAC, leaderboard
+│   │   ├── buildings/          # Building, Geofence, Asset, Department, QR
+│   │   ├── geofencing/         # Authoritative location validation
+│   │   ├── panorama/           # PanoramaScene, Hotspot, walkthrough APIs
+│   │   ├── gamification/       # Quest, Badge, UserQuestProgress
+│   │   ├── quizzes/            # TriviaFact, QuizQuestion, attempts
+│   │   ├── navigation/         # NavigationNode, NavigationPath, A* router
+│   │   └── api/                # Settings, feedback, notifications, reports
+│   └── manage.py
+├── mobile/                     # Expo React Native app
+│   ├── src/
+│   │   ├── app/(tabs)/         # Home, Maps, AR, Explore, Profile
+│   │   ├── components/         # Reusable UI (AR, buildings, explore, home, leaderboard, ui)
+│   │   ├── hooks/              # Custom hooks (geofence, AR, map, routing, etc.)
+│   │   ├── services/           # API, auth, assets, avatar
+│   │   ├── utils/              # Pure utilities (geo-ar, ar-model, color, WebViewBridge)
+│   │   ├── assets/             # WebView HTML strings (buildings-map.js)
+│   │   ├── context/            # ThemeContext, PublicSettingsContext
+│   │   └── constants/          # Typography, tokens, Avatars
+│   └── assets/                 # Static assets
+└── web/                        # Admin dashboard (React + Vite + Tailwind)
+    ├── src/
+    │   ├── pages/              # Dashboard, BuildingEditor, PanoramaManager, CampusMap, etc.
+    │   ├── components/         # UI, map (GeofenceEditor), forms
+    │   └── services/           # API integration
+    └── vite.config.js
+```
+
+---
+
+## System Invariants (Non-Negotiable)
+
+1. **Backend = single source of truth** — all business logic, geofence, routing, RBAC in Django
+2. **No hardcoded campus data in mobile** — everything API-driven
+3. **Role enforcement server-side** — frontend gating is UX only
+4. **Heavy assets never bundled** — loaded on demand, cached after retrieval
+5. **WebView for 3D/360°, native engine for AR**
+6. **Geofencing tolerates GPS variance** (±5–30m drift via pre-filter, tolerance, hysteresis, QR fallback)
+7. **Admin updates reflect without app reinstall**
+
+---
+
+## Quick Start
+
+### Backend
+```bash
+cd backend
+python -m venv venv && source venv/bin/activate
+pip install -r requirements.txt
+cp .env.example .env  # configure DB, Mapbox, Cloudinary/AWS, Brevo
+python manage.py migrate
+python manage.py runserver
+```
+
+### Mobile
+```bash
+cd mobile
+npm install
+npx expo install  # ensures native deps match SDK
+npx expo start    # starts Metro bundler
+# For AR (ViroReact): requires custom dev client / EAS build — Expo Go is NOT sufficient
+# npx expo run:android   # builds custom dev client locally
+# eas build --profile development --platform android   # cloud EAS build
+```
+
+### Admin Dashboard
+```bash
+cd web
+npm install
+npm run dev
+```
+
+---
+
+## Key Commands
+
+| Task | Command |
+|------|---------|
+| Backend tests | `cd backend && python manage.py test` |
+| Django check | `cd backend && python manage.py check` |
+| Backend migrations | `cd backend && python manage.py makemigrations && python manage.py migrate` |
+| Mobile install | `cd mobile && npm install` |
+| Mobile export (Android) | `cd mobile && npx expo export --platform android` |
+| Mobile local dev client | `cd mobile && npx expo run:android` |
+| Mobile EAS build | `cd mobile && eas build --profile development --platform android` |
+| Web build | `cd web && npm run build` |
+| Web dev | `cd web && npm run dev` |
+| Lint mobile | `cd mobile && npx eslint src/` |
+
+---
+
+## EAS Update (OTA)
+
+```bash
+cd mobile
+eas update --branch main --message "Your update message"
+```
+
+---
+
+## Documentation
+
+- `context/specs/00-build-plan.md` — implementation roadmap (34 units complete)
+- `context/architecture.md` — system structure, data model, pipelines, invariants
+- `context/project-overview.md` — product definition, goals, features, scope
+- `context/ui-context.md` — design system (tokens, typography, components, layout)
+- `context/code-standards.md` — implementation rules & conventions
+- `context/ai-workflow-rules.md` — development workflow & scoping rules
+- `context/progress-tracker.md` — current phase, completed work, open items
+
+---
+
 ## 👥 Development & Research Team
 
 **Team Spiral** — BSIT Capstone 2026–2027  
@@ -97,5 +230,3 @@ The system addresses the spatial disorientation experienced by freshmen and camp
 ## 📄 License & Intellectual Property
 
 Developed as an academic capstone thesis at Western Mindanao State University. All rights reserved © 2026–2027.
-
-</div>
