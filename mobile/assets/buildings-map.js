@@ -1057,13 +1057,140 @@ export const mapHtmlString = `<!DOCTYPE html>
                         // Mapbox style versions: streets-v12, satellite-v9
                         const styleVersion = payloadData.style === 'satellite' ? 'v9' : 'v12';
                         const styleUrl = 'mapbox://styles/mapbox/' + payloadData.style + '-' + styleVersion;
+
+                        // Helper to re-add perimeter layers after style change
+                        function reapplyPerimeterLayers() {
+                            // Gray out / mask all areas outside WMSU campus boundaries
+                            if (!map.getSource('wmsu-mask')) {
+                                map.addSource('wmsu-mask', {
+                                    type: 'geojson',
+                                    data: {
+                                        type: 'FeatureCollection',
+                                        features: [{
+                                            type: 'Feature',
+                                            properties: {},
+                                            geometry: {
+                                                type: 'Polygon',
+                                                coordinates: [
+                                                    // Outer globe ring
+                                                    [
+                                                        [-180, -90],
+                                                        [180, -90],
+                                                        [180, 90],
+                                                        [-180, 90],
+                                                        [-180, -90]
+                                                    ],
+                                                    // Inner WMSU campus hole
+                                                    WMSU_CAMPUS_PERIMETER
+                                                ]
+                                            }
+                                        }]
+                                    }
+                                });
+                            }
+
+                            if (!map.getLayer('wmsu-mask-fill')) {
+                                map.addLayer({
+                                    id: 'wmsu-mask-fill',
+                                    type: 'fill',
+                                    source: 'wmsu-mask',
+                                    paint: {
+                                        'fill-color': '#111827',
+                                        'fill-opacity': 0.60
+                                    }
+                                });
+                            }
+
+                            // Institutional red boundary line around WMSU perimeter
+                            if (!map.getSource('wmsu-boundary')) {
+                                map.addSource('wmsu-boundary', {
+                                    type: 'geojson',
+                                    data: {
+                                        type: 'FeatureCollection',
+                                        features: [{
+                                            type: 'Feature',
+                                            properties: {},
+                                            geometry: {
+                                                type: 'LineString',
+                                                coordinates: WMSU_CAMPUS_PERIMETER
+                                            }
+                                        }]
+                                    }
+                                });
+                            }
+
+                            if (!map.getLayer('wmsu-boundary-line')) {
+                                map.addLayer({
+                                    id: 'wmsu-boundary-line',
+                                    type: 'line',
+                                    source: 'wmsu-boundary',
+                                    paint: {
+                                        'line-color': '#B21830',
+                                        'line-width': 2.5,
+                                        'line-dasharray': [3, 2]
+                                    }
+                                });
+                            }
+
+                            // 3D building extrusions (also lost on style change)
+                            try {
+                                const layers = map.getStyle().layers;
+                                const labelLayerId = layers && layers.find(
+                                    (layer) => layer.type === 'symbol' && layer.layout && layer.layout['text-field']
+                                )?.id;
+
+                                if (map.getSource('composite')) {
+                                    map.addLayer(
+                                        {
+                                            'id': '3d-buildings',
+                                            'source': 'composite',
+                                            'source-layer': 'building',
+                                            'filter': ['==', 'extrude', 'true'],
+                                            'type': 'fill-extrusion',
+                                            'minzoom': 15,
+                                            'paint': {
+                                                'fill-extrusion-color': '#d1d5db',
+                                                'fill-extrusion-height': [
+                                                    'interpolate',
+                                                    ['linear'],
+                                                    ['zoom'],
+                                                    15,
+                                                    0,
+                                                    15.05,
+                                                    ['get', 'height']
+                                                ],
+                                                'fill-extrusion-base': [
+                                                    'interpolate',
+                                                    ['linear'],
+                                                    ['zoom'],
+                                                    15,
+                                                    0,
+                                                    15.05,
+                                                    ['get', 'min_height']
+                                                ],
+                                                'fill-extrusion-opacity': 0.65
+                                            }
+                                        },
+                                        labelLayerId
+                                    );
+                                }
+                            } catch (e) {
+                                console.log('3D buildings layer notice:', e);
+                            }
+                        }
+
                         map.once('error', (e) => {
                             if (e.error && (e.error.message.includes('403') || e.error.message.includes('401') || e.error.message.includes('Failed to fetch') || e.error.message.includes('Style not found'))) {
                                 sendBridgeLog("warn", "Style " + payloadData.style + " not accessible, falling back to streets");
                                 map.setStyle('mapbox://styles/mapbox/streets-v12');
+                                // Re-apply perimeter after fallback style loads
+                                map.once('style.load', reapplyPerimeterLayers);
                             }
                         });
+
                         map.setStyle(styleUrl);
+                        // Re-apply perimeter layers after new style loads
+                        map.once('style.load', reapplyPerimeterLayers);
                         sendBridgeLog("info", "Map style changed to: " + payloadData.style);
                     }
                 }
