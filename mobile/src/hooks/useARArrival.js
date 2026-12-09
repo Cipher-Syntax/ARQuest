@@ -39,6 +39,8 @@ export function useARArrival({
     enableGps,
     user,
     isModalBlocked = false,
+    qrErrorModalVisible = false,
+    unlockedModalVisible = false,
 }) {
     const [showArrivalModal, setShowArrivalModal] = useState(false);
     const [discoveryExp, setDiscoveryExp] = useState(null);
@@ -166,6 +168,18 @@ export function useARArrival({
 
         if (!isFocused) return;
 
+        // Suppress arrival modal when QR flow is active (scanning, success, or error)
+        const isQrFlowActive = qrErrorModalVisible || unlockedModalVisible;
+        if (isQrFlowActive) {
+            if (arrivalTimerRef.current) {
+                clearTimeout(arrivalTimerRef.current);
+                arrivalTimerRef.current = null;
+            }
+            setShowArrivalModal(false);
+            arrivalModalAnim.setValue(0);
+            return;
+        }
+
         // Keep the arrival cue queued while the unsupported-device overlay is
         // visible. If it had started underneath that overlay, reset its
         // announcement key so it can be presented after the user dismisses it.
@@ -238,6 +252,8 @@ export function useARArrival({
         geofenceStatus?.status,
         distanceToTarget,
         unlockedBuildings,
+        qrErrorModalVisible,
+        unlockedModalVisible,
     ]);
 
     // Cleanup arrival modal immediately when switching away from the AR tab

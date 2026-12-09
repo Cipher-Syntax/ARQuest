@@ -22,6 +22,7 @@ export function useARQrUnlock({
     checkToken,
     toggleQrScanner,
     unlockViaQr,
+    handleDismissArrivalModal,
 }) {
     const [scannedData, setScannedData] = useState(null);
     const [qrErrorModalVisible, setQrErrorModalVisible] = useState(false);
@@ -98,6 +99,10 @@ export function useARQrUnlock({
 
             // Custom modal instead of a native alert; demo unlocks are labelled
             // so exhibitors know the unlock is temporary.
+            // Dismiss arrival modal first to prevent overlap
+            if (handleDismissArrivalModal) {
+                handleDismissArrivalModal();
+            }
             setUnlockedModalBuilding(
                 result?.building_name || nearbyBuildingFull?.name || "Building",
             );
@@ -107,6 +112,10 @@ export function useARQrUnlock({
             setUnlockedModalVisible(true);
         } catch (error) {
             console.error("QR unlock error:", error);
+            // Dismiss arrival modal first to prevent overlap
+            if (handleDismissArrivalModal) {
+                handleDismissArrivalModal();
+            }
             const errorMsg =
                 error.data?.error?.message ||
                 error.data?.detail ||
@@ -142,6 +151,7 @@ export function useARQrUnlock({
         refreshPublicSettings,
         checkToken,
         unlockViaQr,
+        handleDismissArrivalModal,
     ]);
 
     const handleQrErrorRetry = useCallback(() => {

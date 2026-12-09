@@ -284,6 +284,8 @@ export default function ARScreen() {
         enableGps: enable_gps,
         user,
         isModalBlocked: showUnsupportedModal || isScanningQr,
+        qrErrorModalVisible,
+        unlockedModalVisible,
     });
 
     // Arrival timer ref (needed for toggleQrScanner)
@@ -298,15 +300,24 @@ export default function ARScreen() {
             );
             return;
         }
-        setIsCameraTransitioning(true);
-        setIsScanningQr(enable);
         if (enable) {
-            // Use hook's dismiss function which clears internal timer and resets animation
+            // Dismiss arrival modal first, wait for animation, then open scanner
             handleDismissArrivalModal();
+            // Wait for arrival modal animation (350ms) + buffer
+            setTimeout(() => {
+                setIsCameraTransitioning(true);
+                setIsScanningQr(true);
+                setTimeout(() => {
+                    setIsCameraTransitioning(false);
+                }, 250);
+            }, 400);
+        } else {
+            setIsCameraTransitioning(true);
+            setIsScanningQr(false);
+            setTimeout(() => {
+                setIsCameraTransitioning(false);
+            }, 250);
         }
-        setTimeout(() => {
-            setIsCameraTransitioning(false);
-        }, 250);
     }, [enable_qr, handleDismissArrivalModal]);
 
     // Admin can switch QR off while screen is open
@@ -347,6 +358,7 @@ export default function ARScreen() {
         checkToken,
         toggleQrScanner,
         unlockViaQr,
+        handleDismissArrivalModal,
     });
 
     // Capture hook
@@ -638,7 +650,7 @@ export default function ARScreen() {
                 )}
 
                 {/* --- Top Oval Header (Solid White Curve) --- */}
-                {(navTargetFull || (!isTargetMode && (nearbyBuildingFull || nearbyBuilding))) && (
+                {(navTargetFull || (!isTargetMode && (nearbyBuildingFull || nearbyBuilding))) && !isScanningQr && (
                     <View style={styles.topOvalContainer}>
                         <View style={styles.topOvalShape} />
                         {(() => {

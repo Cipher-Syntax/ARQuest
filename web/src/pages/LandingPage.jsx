@@ -275,10 +275,10 @@ const LandingPage = () => {
                     
                     <FadeUp delay={300}>
                         <div className="flex flex-col sm:flex-row gap-4 pt-4">
-                            <button className="flex items-center justify-center gap-2 px-8 py-4 rounded-md bg-[#8A1538] hover:bg-[#5E0202] text-white font-bold text-lg transition-all shadow-[0_8px_20px_rgba(138,21,56,0.3)] hover:-translate-y-1">
+                            <a href="https://expo.dev/artifacts/eas/ey6IX8xX-7X7I4LzFvimlvX2wLll8dqE3PHYE-WaUOM.apk" className="flex items-center justify-center gap-2 px-8 py-4 rounded-md bg-[#8A1538] hover:bg-[#5E0202] text-white font-bold text-lg transition-all shadow-[0_8px_20px_rgba(138,21,56,0.3)] hover:-translate-y-1">
                                 <Smartphone size={20} />
                                 Download App
-                            </button>
+                            </a>
                             <a href="#ecosystem" className="flex items-center justify-center gap-2 px-8 py-4 rounded-md bg-white hover:bg-gray-50 border-2 border-gray-200 hover:border-gray-300 text-gray-800 font-bold text-lg transition-all">
                                 Discover Features
                                 <ChevronRight size={20} />
@@ -917,10 +917,10 @@ const LandingPage = () => {
                     </FadeUp>
                     <FadeUp delay={200}>
                         <div className="flex flex-col sm:flex-row justify-center items-center gap-4 pt-4">
-                            <button className="px-8 py-4 bg-white text-[#8A1538] rounded-md font-bold hover:bg-gray-50 transition-colors shadow-lg flex items-center gap-2">
+                            <a href="https://expo.dev/artifacts/eas/ey6IX8xX-7X7I4LzFvimlvX2wLll8dqE3PHYE-WaUOM.apk" className="px-8 py-4 bg-white text-[#8A1538] rounded-md font-bold hover:bg-gray-50 transition-colors shadow-lg flex items-center gap-2">
                                 <Smartphone size={20} />
                                 Download the App
-                            </button>
+                            </a>
                         </div>
                     </FadeUp>
                 </div>
