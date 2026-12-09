@@ -28,6 +28,7 @@ export default function QuizModal({ visible, building, onClose }) {
     const [isCorrect, setIsCorrect] = useState(null);
     const [correctOption, setCorrectOption] = useState(null);
     const [expEarned, setExpEarned] = useState(0);
+    const [isSubmitting, setIsSubmitting] = useState(false);
 
     // 3 Questions Per Building Per Day State
     const [dailyInfo, setDailyInfo] = useState({
@@ -91,9 +92,10 @@ export default function QuizModal({ visible, building, onClose }) {
     };
 
     const handleAnswer = async (option) => {
-        if (selectedAnswer !== null) return; // Prevent double taps
+        if (selectedAnswer !== null || isSubmitting) return; // Prevent double taps
 
         setSelectedAnswer(option);
+        setIsSubmitting(true);
         const question = questions[currentQuestionIndex];
 
         try {
@@ -135,6 +137,8 @@ export default function QuizModal({ visible, building, onClose }) {
             }
         } catch (error) {
             console.error("Answer submission failed", error);
+        } finally {
+            setIsSubmitting(false);
         }
     };
 
@@ -180,7 +184,7 @@ export default function QuizModal({ visible, building, onClose }) {
                             size={24}
                             color={colors.arHighlight}
                         />
-                        <Text style={styles.title}>TRIVIA QUIZ</Text>
+                        <Text style={styles.title}>BUILDING QUIZ</Text>
                     </View>
 
                     {loading ? (
@@ -325,7 +329,7 @@ export default function QuizModal({ visible, building, onClose }) {
                                     let iconName = "ellipse-outline";
                                     let iconColor = colors.textMuted;
 
-                                    if (selectedAnswer !== null) {
+                                    if (selectedAnswer !== null && !isSubmitting) {
                                         if (opt === correctOption) {
                                             optionStyle = [
                                                 styles.optionBtn,
@@ -350,6 +354,20 @@ export default function QuizModal({ visible, building, onClose }) {
                                                 styles.textWhite,
                                             ];
                                             iconName = "close-circle";
+                                            iconColor = colors.white;
+                                        }
+                                    } else if (selectedAnswer !== null && isSubmitting) {
+                                        // Show loading state for selected answer while submitting
+                                        if (opt === selectedAnswer) {
+                                            optionStyle = [
+                                                styles.optionBtn,
+                                                styles.optionLoading,
+                                            ];
+                                            optionTextStyle = [
+                                                styles.optionText,
+                                                styles.textWhite,
+                                            ];
+                                            iconName = "ellipse-outline";
                                             iconColor = colors.white;
                                         }
                                     }
@@ -654,6 +672,10 @@ const createStyles = (colors, spacing, radius, typography) => StyleSheet.create(
     optionWrong: {
         backgroundColor: colors.error,
         borderColor: colors.error,
+    },
+    optionLoading: {
+        backgroundColor: colors.warning,
+        borderColor: colors.warning,
     },
     optionText: {
         flex: 1,

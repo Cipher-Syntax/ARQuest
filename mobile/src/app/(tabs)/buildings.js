@@ -415,7 +415,7 @@ export default function BuildingsScreen() {
                     instruction={routingHook.turnHUD.instruction}
                 />
 
-                {/* Trivia Quiz Modal */}
+                {/* Building Quiz Modal */}
                 <QuizModal
                     visible={detailHook.quizModalVisible}
                     building={detailHook.quizBuilding}
