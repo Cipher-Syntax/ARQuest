@@ -103,6 +103,7 @@ export function useARQrUnlock({
             if (handleDismissArrivalModal) {
                 handleDismissArrivalModal();
             }
+            // Use building name from QR response (result.building_name from serializer)
             setUnlockedModalBuilding(
                 result?.building_name || nearbyBuildingFull?.name || "Building",
             );
@@ -129,8 +130,11 @@ export function useARQrUnlock({
             if (distMatch) distance = parseInt(distMatch[1], 10);
             if (threshMatch) threshold = parseInt(threshMatch[1], 10);
 
-            // Get building name from nearby building if available
-            const buildingName = nearbyBuildingFull?.name || "";
+            // Get building name from error response details (QR_TOO_FAR includes it)
+            // Fallback to scanned QR building name if available
+            const buildingName = error.data?.error?.details?.building_name ||
+                                 nearbyBuildingFull?.name ||
+                                 "Building";
 
             setQrErrorMessage(errorMsg);
             setQrErrorDistance(distance);

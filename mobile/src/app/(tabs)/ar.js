@@ -126,6 +126,7 @@ export default function ARScreen() {
     const [claimTargetQuest, setClaimTargetQuest] = useState(null);
     const [isARSupported, setIsARSupported] = useState(true);
     const [showUnsupportedModal, setShowUnsupportedModal] = useState(false);
+    const [showArUnsupportedBanner, setShowArUnsupportedBanner] = useState(false);
 
     // Reset arrival latch when navigation target changes
     useEffect(() => {
@@ -286,6 +287,7 @@ export default function ARScreen() {
         isModalBlocked: showUnsupportedModal || isScanningQr,
         qrErrorModalVisible,
         unlockedModalVisible,
+        isScanningQr,
     });
 
     // Arrival timer ref (needed for toggleQrScanner)
@@ -388,20 +390,34 @@ export default function ARScreen() {
         user,
     });
 
-    // AR Support Check
-    useEffect(() => {
-        checkARSupport()
-            .then((supported) => {
-                setIsARSupported(supported);
-                if (!supported) {
-                    setShowUnsupportedModal(true);
-                }
-            })
-            .catch((err) => {
-                console.log("checkARSupport error:", err);
-                setIsARSupported(true);
-            });
+    // AR Support Check — runs on mount AND on focus (after Play Store return)
+    const checkARSupportAndUpdate = useCallback(async () => {
+        try {
+            const supported = await checkARSupport();
+            setIsARSupported(supported);
+            if (!supported) {
+                setShowUnsupportedModal(true);
+                setShowArUnsupportedBanner(true); // Persistent banner
+            } else {
+                setShowArUnsupportedBanner(false); // AR now works
+            }
+        } catch (err) {
+            console.log("checkARSupport error:", err);
+            setIsARSupported(true);
+            setShowArUnsupportedBanner(false);
+        }
     }, []);
+
+    useEffect(() => {
+        checkARSupportAndUpdate();
+    }, [checkARSupportAndUpdate]);
+
+    // Re-check on focus (user may have installed ARCore from Play Store)
+    useFocusEffect(
+        useCallback(() => {
+            checkARSupportAndUpdate();
+        }, [checkARSupportAndUpdate])
+    );
 
     // Model size + honest readiness phase for the active target. The phase is
     // derived from data the screen already has, so the header and arrival card
@@ -646,6 +662,30 @@ export default function ARScreen() {
                                 setTimeout(() => startTracking(), 300);
                             }}
                         />
+                    </View>
+                )}
+
+                {/* --- AR Not Supported Banner (Persistent) --- */}
+                {!capturing && !isARSupported && showArUnsupportedBanner && (
+                    <View style={styles.arUnsupportedBanner} pointerEvents="box-none">
+                        <View style={styles.arUnsupportedBannerContent}>
+                            <View style={styles.arUnsupportedBannerRow}>
+                                <Ionicons name="warning" size={16} color={colors.warning} />
+                                <Text style={styles.arUnsupportedBannerText}>
+                                    Spatial AR not supported on this device
+                                </Text>
+                            </View>
+                            <Text style={styles.arUnsupportedBannerSubtext}>
+                                GPS geofence unlocking & QR scanner still work. Tap QR button to scan building codes.
+                            </Text>
+                        </View>
+                        <TouchableOpacity
+                            style={styles.arUnsupportedBannerDismiss}
+                            onPress={() => setShowArUnsupportedBanner(false)}
+                            activeOpacity={0.7}
+                        >
+                            <Ionicons name="close" size={16} color={colors.textMuted} />
+                        </TouchableOpacity>
                     </View>
                 )}
 

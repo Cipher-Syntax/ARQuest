@@ -41,6 +41,7 @@ export function useARArrival({
     isModalBlocked = false,
     qrErrorModalVisible = false,
     unlockedModalVisible = false,
+    isScanningQr = false,
 }) {
     const [showArrivalModal, setShowArrivalModal] = useState(false);
     const [discoveryExp, setDiscoveryExp] = useState(null);
@@ -169,7 +170,7 @@ export function useARArrival({
         if (!isFocused) return;
 
         // Suppress arrival modal when QR flow is active (scanning, success, or error)
-        const isQrFlowActive = qrErrorModalVisible || unlockedModalVisible;
+        const isQrFlowActive = qrErrorModalVisible || unlockedModalVisible || isScanningQr;
         if (isQrFlowActive) {
             if (arrivalTimerRef.current) {
                 clearTimeout(arrivalTimerRef.current);
@@ -254,6 +255,7 @@ export function useARArrival({
         unlockedBuildings,
         qrErrorModalVisible,
         unlockedModalVisible,
+        isScanningQr,
     ]);
 
     // Cleanup arrival modal immediately when switching away from the AR tab

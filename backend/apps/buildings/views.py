@@ -525,7 +525,8 @@ def unlock_building_qr(request):
                     ErrorCodes.QR_TOO_FAR,
                     f'You must be within {int(threshold)} meters of the building to scan its QR code. '
                     f'You are currently {int(distance)} meters away.',
-                    status_code=status.HTTP_400_BAD_REQUEST
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    details={'building_name': building.name, 'building_id': str(building.id)}
                 )
 
     unlock, created = BuildingUnlock.objects.get_or_create(
