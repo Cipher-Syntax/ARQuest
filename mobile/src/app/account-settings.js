@@ -92,7 +92,9 @@ export default function AccountSettingsScreen() {
 
     // Edit Profile state
     const [firstName, setFirstName] = useState(user?.first_name || "");
+    const [middleInitial, setMiddleInitial] = useState(user?.middle_initial || "");
     const [lastName, setLastName] = useState(user?.last_name || "");
+    const [birthdate, setBirthdate] = useState(user?.birthdate || "");
     const [isSavingProfile, setIsSavingProfile] = useState(false);
 
     // Change Password state
@@ -142,7 +144,9 @@ export default function AccountSettingsScreen() {
         try {
             const res = await api.patch("/api/auth/me/", {
                 first_name: firstName.trim(),
+                middle_initial: middleInitial.toUpperCase().slice(0, 5),
                 last_name: lastName.trim(),
+                birthdate: birthdate || null,
             });
             if (res.data.success) {
                 await checkToken();
@@ -344,6 +348,19 @@ export default function AccountSettingsScreen() {
                         </View>
                     </View>
 
+                    {/* Middle Initial */}
+                    <View style={styles.fieldRow}>
+                        <View style={styles.fieldIconWrap}>
+                            <UserIcon size={16} color={colors.primary} />
+                        </View>
+                        <View style={styles.fieldTextWrap}>
+                            <Text style={styles.fieldLabel}>Middle Initial</Text>
+                            <Text style={styles.fieldValue}>
+                                {user?.middle_initial || "Not set"}
+                            </Text>
+                        </View>
+                    </View>
+
                     {/* Last Name */}
                     <View style={styles.fieldRow}>
                         <View style={styles.fieldIconWrap}>
@@ -353,6 +370,23 @@ export default function AccountSettingsScreen() {
                             <Text style={styles.fieldLabel}>Last Name</Text>
                             <Text style={styles.fieldValue}>
                                 {user?.last_name || "Not set"}
+                            </Text>
+                        </View>
+                    </View>
+
+                    {/* Birthdate */}
+                    <View style={styles.fieldRow}>
+                        <View style={styles.fieldIconWrap}>
+                            <Calendar size={16} color={colors.primary} />
+                        </View>
+                        <View style={styles.fieldTextWrap}>
+                            <Text style={styles.fieldLabel}>Birthdate</Text>
+                            <Text style={styles.fieldValue}>
+                                {user?.birthdate ? new Date(user.birthdate).toLocaleDateString(undefined, {
+                                    year: "numeric",
+                                    month: "short",
+                                    day: "numeric",
+                                }) : "Not set"}
                             </Text>
                         </View>
                     </View>
@@ -570,7 +604,7 @@ export default function AccountSettingsScreen() {
                 >
                     <View style={styles.modalContent}>
                         <View style={styles.modalHeaderRow}>
-                            <Text style={styles.modalTitle}>Edit Profile Name</Text>
+                            <Text style={styles.modalTitle}>Edit Profile</Text>
                             <TouchableOpacity
                                 onPress={() => setEditProfileVisible(false)}
                                 style={styles.modalCloseBtn}
@@ -591,6 +625,18 @@ export default function AccountSettingsScreen() {
                         </View>
 
                         <View style={styles.formGroup}>
+                            <Text style={styles.inputLabel}>MIDDLE INITIAL</Text>
+                            <TextInput
+                                style={styles.input}
+                                value={middleInitial}
+                                onChangeText={(text) => setMiddleInitial(text.toUpperCase().slice(0, 5))}
+                                placeholder="M.I."
+                                placeholderTextColor={colors.textMuted}
+                                maxLength={5}
+                            />
+                        </View>
+
+                        <View style={styles.formGroup}>
                             <Text style={styles.inputLabel}>LAST NAME</Text>
                             <TextInput
                                 style={styles.input}
@@ -598,6 +644,18 @@ export default function AccountSettingsScreen() {
                                 onChangeText={setLastName}
                                 placeholder="Enter last name"
                                 placeholderTextColor={colors.textMuted}
+                            />
+                        </View>
+
+                        <View style={styles.formGroup}>
+                            <Text style={styles.inputLabel}>BIRTHDATE (YYYY-MM-DD)</Text>
+                            <TextInput
+                                style={styles.input}
+                                value={birthdate}
+                                onChangeText={setBirthdate}
+                                placeholder="YYYY-MM-DD"
+                                placeholderTextColor={colors.textMuted}
+                                keyboardType="numeric"
                             />
                         </View>
 

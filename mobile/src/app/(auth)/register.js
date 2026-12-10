@@ -35,7 +35,9 @@ export default function RegisterScreen() {
         password: "",
         password_confirm: "",
         first_name: "",
+        middle_initial: "",
         last_name: "",
+        birthdate: "",
     });
 
     const [showPassword, setShowPassword] = useState(false);
@@ -200,12 +202,15 @@ export default function RegisterScreen() {
                                 )}
                             </View>
 
-                            <View style={styles.row}>
-                                <View style={[styles.inputWrapper, { flex: 1, marginRight: 8 }]}>
+                            {/* Optional label above name fields */}
+                            <Text style={styles.optionalLabel}>Optional</Text>
+
+                            <View style={styles.nameRow}>
+                                <View style={[styles.inputWrapper, { flex: 1 }]}>
                                     <View style={styles.inputContainer}>
                                         <TextInput
                                             style={styles.input}
-                                            placeholder="First Name (Optional)"
+                                            placeholder="First Name"
                                             placeholderTextColor="#94A3B8"
                                             value={formData.first_name}
                                             onChangeText={(text) =>
@@ -214,11 +219,25 @@ export default function RegisterScreen() {
                                         />
                                     </View>
                                 </View>
-                                <View style={[styles.inputWrapper, { flex: 1, marginLeft: 8 }]}>
+                                <View style={[styles.inputWrapper, { flex: 0.3, marginHorizontal: 6 }]}>
                                     <View style={styles.inputContainer}>
                                         <TextInput
                                             style={styles.input}
-                                            placeholder="Last Name (Optional)"
+                                            placeholder="M.I."
+                                            placeholderTextColor="#94A3B8"
+                                            value={formData.middle_initial}
+                                            onChangeText={(text) =>
+                                                handleChange("middle_initial", text.toUpperCase().slice(0, 5))
+                                            }
+                                            maxLength={5}
+                                        />
+                                    </View>
+                                </View>
+                                <View style={[styles.inputWrapper, { flex: 1 }]}>
+                                    <View style={styles.inputContainer}>
+                                        <TextInput
+                                            style={styles.input}
+                                            placeholder="Last Name"
                                             placeholderTextColor="#94A3B8"
                                             value={formData.last_name}
                                             onChangeText={(text) =>
@@ -227,6 +246,27 @@ export default function RegisterScreen() {
                                         />
                                     </View>
                                 </View>
+                            </View>
+
+                            {/* Birthdate field */}
+                            <View style={styles.inputWrapper}>
+                                <View style={[styles.inputContainer, fieldErrors.birthdate && styles.inputError]}>
+                                    <TextInput
+                                        style={styles.input}
+                                        placeholder="Birthdate (YYYY-MM-DD)"
+                                        placeholderTextColor="#94A3B8"
+                                        value={formData.birthdate}
+                                        onChangeText={(text) =>
+                                            handleChange("birthdate", text)
+                                        }
+                                        keyboardType="numeric"
+                                    />
+                                </View>
+                                {fieldErrors.birthdate && (
+                                    <Text style={styles.errorText}>
+                                        {fieldErrors.birthdate}
+                                    </Text>
+                                )}
                             </View>
 
                             <View style={styles.inputWrapper}>
@@ -462,6 +502,20 @@ const createStyles = (colors, spacing, radius, typography) => StyleSheet.create(
         padding: 12,
         borderRadius: 6,
         overflow: 'hidden',
+    },
+    optionalLabel: {
+        fontSize: 11,
+        color: '#64748B',
+        fontWeight: '600',
+        letterSpacing: 0.5,
+        marginBottom: 8,
+        marginLeft: 2,
+        textTransform: 'uppercase',
+    },
+    nameRow: {
+        flexDirection: 'row',
+        alignItems: 'flex-start',
+        marginBottom: 15,
     },
     mainButton: {
         borderRadius: 6,

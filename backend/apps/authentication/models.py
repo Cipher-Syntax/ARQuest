@@ -27,7 +27,7 @@ class User(AbstractUser):
         STUDENT = 'student', 'Student'
         PROFESSIONAL = 'professional', 'Professional'
         VISITOR = 'visitor', 'Visitor'
-    
+
     role = models.CharField(
         max_length=20,
         choices=Role.choices,
@@ -39,7 +39,9 @@ class User(AbstractUser):
     profile_image = models.ImageField(upload_to='profile_images/', null=True, blank=True, help_text="Custom uploaded profile photo or avatar")
     streak_count = models.IntegerField(default=0, help_text="Consecutive daily login streak")
     last_login_date = models.DateField(null=True, blank=True, help_text="Date of the user's last recorded login for streak tracking")
-    
+    middle_initial = models.CharField(max_length=5, blank=True, default='', help_text="Middle initial (optional)")
+    birthdate = models.DateField(null=True, blank=True, help_text="Date of birth for age verification")
+
     objects = CustomUserManager()
     
     @property
