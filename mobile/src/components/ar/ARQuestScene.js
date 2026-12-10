@@ -110,7 +110,7 @@ const INNER_RING_POINTS = [
 const ArrivedBeacon = React.memo(function ArrivedBeacon({
     buildingName,
     modelUri,
-    brandColor,
+    visuals,
     isLoading,
     isUnavailable,
     onModelLoadStart,
@@ -118,7 +118,7 @@ const ArrivedBeacon = React.memo(function ArrivedBeacon({
     onModelError,
 }) {
     const modelSource = useMemo(() => ({ uri: modelUri }), [modelUri]);
-    const primaryColor = brandColor || colors.primary;
+    const { primary: primaryColor, accent, materials } = visuals;
 
     // Rotate only after the GLB has actually loaded. Starting Viro's native
     // animation before onLoadEnd makes a model that later fails/unloads crash
@@ -145,7 +145,7 @@ const ArrivedBeacon = React.memo(function ArrivedBeacon({
                     textAlign: 'center',
                     textAlignVertical: 'center',
                 }}
-                materials={['glowArrow']}
+                materials={[materials.glow]}
             />
 
             <ViroText
@@ -158,25 +158,25 @@ const ArrivedBeacon = React.memo(function ArrivedBeacon({
                     fontFamily: 'Arial',
                     fontSize: 22,
                     fontWeight: 'bold',
-                    color: '#E8B923',
+                    color: accent,
                     textAlign: 'center',
                     textAlignVertical: 'center',
                 }}
-                materials={['glowArrowGold']}
+                materials={[materials.accent]}
             />
 
             <ViroPolyline
                 position={ORIGIN}
                 points={OUTER_RING_POINTS}
                 thickness={0.03}
-                materials={['glowArrow']}
+                materials={[materials.glow]}
             />
 
             <ViroPolyline
                 position={ORIGIN}
                 points={INNER_RING_POINTS}
                 thickness={0.025}
-                materials={['glowArrowGold']}
+                materials={[materials.accent]}
             />
 
             {/* The animated wrapper must stay mounted for as long as the model
@@ -210,11 +210,11 @@ const ArrivedBeacon = React.memo(function ArrivedBeacon({
                         fontFamily: 'Arial',
                         fontSize: 18,
                         fontWeight: 'bold',
-                        color: '#E8B923',
+                        color: accent,
                         textAlign: 'center',
                         textAlignVertical: 'center',
                     }}
-                    materials={['goldTextMaterial']}
+                    materials={[materials.accent]}
                 />
             )}
 
@@ -241,8 +241,9 @@ const ArrivedBeacon = React.memo(function ArrivedBeacon({
 });
 
 // ==== Ground guide path ======================================================
-// Three stacked arrowheads on the ground, like the reference design, with a red
-// border on each and no lane behind them. Built from ViroPolygon so they lie flat and need no textures.
+// Three stacked arrowheads on the ground, like the reference design, with a
+// light brand-tinted border on each and no lane behind them. Built from
+// ViroPolygon so they lie flat and need no textures.
 // Everything below is module-level and computed once, so the memoized component
 // never rebuilds while the parent re-renders.
 //
@@ -264,8 +265,8 @@ const ARROW_WING_RIGHT = [0.34, -0.22];
 const ARROW_NOTCH = [0, -0.08];
 const ARROW_NOTCH_POINTED = [0, -0.22];
 
-// Border thickness in meters at scale 1. The border sits outside the gold shape,
-// so the gold arrow keeps its size and the outline is added around it.
+// Border thickness in meters at scale 1. The border sits outside the filled
+// shape, so the brand arrow keeps its size and the outline is added around it.
 const ARROW_BORDER = 0.035;
 
 // Pushes every edge of a counter-clockwise outline outward by d. Corners use a
@@ -287,8 +288,8 @@ function offsetOutline(points, d) {
 }
 
 // Returns the two body triangles plus the border as four flat quads, one per
-// edge. The border is a ring (not a filled shape underneath), so a faded gold
-// arrow never gets tinted red by what is behind it.
+// edge. The border is a ring (not a filled shape underneath), so a faded arrow
+// never gets tinted by the outline drawn behind it.
 function buildArrow(scale, pointed) {
     const outline = [
         ARROW_TIP,
@@ -320,20 +321,19 @@ function buildArrow(scale, pointed) {
 // Closest arrow is largest and brightest; the other arrows remain visibly
 // separated and static to avoid a shimmering/pulsing trail in the live camera.
 const ARROW_SPECS = [
-    { z: -0.05, scale: 1.0, material: 'trailArrow0', borderMaterial: 'trailBorder0' },
-    { z: 1.2, scale: 0.78, material: 'trailArrow1', borderMaterial: 'trailBorder1' },
-    { z: 2.4, scale: 0.58, material: 'trailArrow2', borderMaterial: 'trailBorder2', pointed: true },
+    { z: -0.05, scale: 1.0 },
+    { z: 1.2, scale: 0.78 },
+    { z: 2.4, scale: 0.58, pointed: true },
 ];
 
 const ARROWS = ARROW_SPECS.map((spec) => ({
-    material: spec.material,
-    borderMaterial: spec.borderMaterial,
     position: [0, 0.012, spec.z],
     shape: buildArrow(spec.scale, spec.pointed),
 }));
 
 /**
- * Ground guide: three stacked gold arrowheads with a red border, no background.
+ * Ground guide: three stacked brand-colored arrowheads with a light tinted
+ * border, no background.
  *
  *   TOP-DOWN VIEW (travel direction is up):
  *
@@ -349,7 +349,7 @@ const ARROWS = ARROW_SPECS.map((spec) => ({
  *
  * The parent ViroNode rotates the whole assembly to the target bearing.
  */
-const GuidePath = React.memo(function GuidePath() {
+const GuidePath = React.memo(function GuidePath({ materials }) {
     return (
         <ViroNode>
             {ARROWS.map((arrow, i) => (
@@ -358,28 +358,28 @@ const GuidePath = React.memo(function GuidePath() {
                     position={arrow.position}
                     animation={arrow.animation}
                 >
-                    {/* Solid gold arrowhead */}
+                    {/* Solid brand-colored arrowhead */}
                     <ViroPolygon
                         position={ORIGIN}
                         rotation={GROUND_ROTATION}
                         vertices={arrow.shape.left}
-                        materials={[arrow.material]}
+                        materials={[materials[i].fill]}
                     />
                     <ViroPolygon
                         position={ORIGIN}
                         rotation={GROUND_ROTATION}
                         vertices={arrow.shape.right}
-                        materials={[arrow.material]}
+                        materials={[materials[i].fill]}
                     />
 
-                    {/* Red border around the arrowhead, one quad per edge */}
+                    {/* Light brand-tinted border, one quad per edge */}
                     {arrow.shape.border.map((quad, j) => (
                         <ViroPolygon
                             key={`border-${j}`}
                             position={ORIGIN}
                             rotation={GROUND_ROTATION}
                             vertices={quad}
-                            materials={[arrow.borderMaterial]}
+                            materials={[materials[i].border]}
                         />
                     ))}
                 </ViroNode>
@@ -409,7 +409,8 @@ export default function ARQuestScene(props) {
         brandColor,
     } = sceneNavigator.viroAppProps || {};
 
-    const primaryColor = brandColor || colors.primary;
+    const visuals = getBrandVisuals(brandColor);
+    const { primary: primaryColor, materials: brandMaterials } = visuals;
 
     const [targetAngle, setTargetAngle] = useState(0);
     const [chevronPositions, setChevronPositions] = useState([]);
@@ -709,10 +710,10 @@ export default function ARQuestScene(props) {
             {/*
                 ============================================================
                 1. 3D AR NAVIGATION PATH (Stacked Arrowheads)
-                Three flat gold arrowheads with a red border that shrink and fade
-                toward the destination. The last one is a plain pointed tip.
-                Position is offset from the camera's current world-space
-                position so it follows the user as they walk.
+                Three flat brand-colored arrowheads with a light tinted border
+                that shrink and fade toward the destination. The last one is a
+                plain pointed tip. Position is offset from the camera's current
+                world-space position so it follows the user as they walk.
                 Hidden when arrived at the destination.
                 ============================================================
             */}
@@ -722,7 +723,7 @@ export default function ARQuestScene(props) {
                     // +180° because GuidePath is built with +Z as the travel direction
                     rotation={[0, -guide.angle + 180, 0]}
                 >
-                    <GuidePath />
+                    <GuidePath materials={brandMaterials.trail} />
                 </ViroNode>
             )}
 
@@ -744,7 +745,7 @@ export default function ARQuestScene(props) {
                     rotation={[0, -targetAngle, 0]}
                     animation={{ name: 'hover', run: true, loop: true }}
                 >
-                    {/* Target Building Name - Big Crimson Glow */}
+                    {/* Target Building Name - Big Brand-Color Glow */}
                     <ViroText
                         text={buildingName || 'Destination'}
                         width={8}
@@ -752,10 +753,10 @@ export default function ARQuestScene(props) {
                         scale={[0.34, 0.34, 0.34]}
                         position={[0, 0.16, 0]}
                         style={{ fontFamily: 'Arial', fontSize: 26, fontWeight: 'bold', color: primaryColor, textAlign: 'center', textAlignVertical: 'center' }}
-                        materials={['glowArrow']}
+                        materials={[brandMaterials.glow]}
                     />
 
-                    {/* Distance Badge - Crimson Glow */}
+                    {/* Distance Badge - Brand-Color Glow */}
                     <ViroText
                         text={`${Math.round(distanceToTarget)}m AWAY`}
                         width={6}
@@ -763,7 +764,7 @@ export default function ARQuestScene(props) {
                         scale={[0.24, 0.24, 0.24]}
                         position={[0, -0.06, 0]}
                         style={{ fontFamily: 'Arial', fontSize: 22, fontWeight: 'bold', color: primaryColor, textAlign: 'center', textAlignVertical: 'center' }}
-                        materials={['glowArrow']}
+                        materials={[brandMaterials.glow]}
                     />
                 </ViroNode>
             )}
@@ -781,7 +782,7 @@ export default function ARQuestScene(props) {
                     <ArrivedBeacon
                         buildingName={effectiveBuildingName}
                         modelUri={sceneModelUri}
-                        brandColor={primaryColor}
+                        visuals={visuals}
                         isLoading={
                             Boolean(sceneModelUri) && !modelLoaded && !modelError
                         }
@@ -796,79 +797,96 @@ export default function ARQuestScene(props) {
     );
 }
 
-// ── AR Material Definitions ──────────────────────────────────────────────────
-// Seeded with the base palette so the first frame has a valid material.
+// ── AR Brand Theming ─────────────────────────────────────────────────────────
+// Viro materials are registered by name and cached natively, so a brand change
+// registers a fresh set of names instead of mutating definitions that mounted
+// components already loaded. One immutable bundle per color also keeps the
+// memoized scene children stable across camera-frame re-renders.
+const BRAND_VISUALS = new Map();
+const TRAIL_OPACITY = [1.0, 0.85, 0.65];
+
+function normalizeBrandColor(value) {
+    const isHex = typeof value === 'string' && /^#[0-9a-fA-F]{6}$/.test(value);
+    return isHex ? value.toUpperCase() : colors.primary;
+}
+
+function mixWithWhite(hex, weight) {
+    const clean = hex.slice(1);
+    const ratio = Math.max(0, Math.min(1, weight));
+    const channel = (offset) => {
+        const value = parseInt(clean.slice(offset, offset + 2), 16);
+        return Math.round(value + (255 - value) * ratio)
+            .toString(16)
+            .padStart(2, '0');
+    };
+    return `#${channel(0)}${channel(2)}${channel(4)}`.toUpperCase();
+}
+
+// Brand color for arrow fills, HUD text and the outer arrival ring. A lighter
+// tint of the same hue outlines the arrows and highlights the inner ring, so
+// the guide stays legible without introducing an unrelated accent color.
+function getBrandVisuals(brandColor) {
+    const primary = normalizeBrandColor(brandColor);
+    const cached = BRAND_VISUALS.get(primary);
+    if (cached) return cached;
+
+    const outline = mixWithWhite(primary, 0.62);
+    const accent = mixWithWhite(primary, 0.74);
+    const id = primary.slice(1).toLowerCase();
+    const trail = TRAIL_OPACITY.map((_, index) => ({
+        fill: `arTrailFill${index}_${id}`,
+        border: `arTrailOutline${index}_${id}`,
+    }));
+
+    const trailMaterial = (diffuseColor, opacity) => ({
+        diffuseColor,
+        lightingModel: 'Constant',
+        blendMode: 'Alpha',
+        opacity,
+        cullMode: 'None',
+    });
+
+    const definitions = {
+        [`arGlow_${id}`]: {
+            diffuseColor: primary,
+            lightingModel: 'Constant', // Unaffected by dark environments
+        },
+        [`arAccent_${id}`]: {
+            diffuseColor: accent,
+            lightingModel: 'Constant',
+        },
+    };
+
+    // Guide arrowheads: brand fill with a light brand-tinted border, fading
+    // together with distance so the closest arrow stays the most solid.
+    trail.forEach((names, index) => {
+        definitions[names.fill] = trailMaterial(primary, TRAIL_OPACITY[index]);
+        definitions[names.border] = trailMaterial(outline, TRAIL_OPACITY[index]);
+    });
+
+    ViroMaterials.createMaterials(definitions);
+
+    const visuals = {
+        primary,
+        accent,
+        materials: {
+            glow: `arGlow_${id}`,
+            accent: `arAccent_${id}`,
+            trail,
+        },
+    };
+    BRAND_VISUALS.set(primary, visuals);
+    return visuals;
+}
+
+// Static white text material, plus the default brand seed so the first AR
+// frame always has valid materials even before the scene reads viroAppProps.
 ViroMaterials.createMaterials({
-    glowArrow: {
-        diffuseColor: colors.primary,
-        lightingModel: 'Constant', // Unaffected by dark environments
-    },
-    glowArrowGold: {
-        diffuseColor: '#E8B923',   // WMSU Gold
-        lightingModel: 'Constant',
-    },
-
-    // Guide arrowheads: WMSU Gold, fading with distance (closest is solid).
-    trailArrow0: {
-        diffuseColor: '#E8B923',
-        lightingModel: 'Constant',
-        blendMode: 'Alpha',
-        opacity: 1.0,
-        cullMode: 'None',
-    },
-    trailArrow1: {
-        diffuseColor: '#E8B923',
-        lightingModel: 'Constant',
-        blendMode: 'Alpha',
-        opacity: 0.85,
-        cullMode: 'None',
-    },
-    trailArrow2: {
-        diffuseColor: '#E8B923',
-        lightingModel: 'Constant',
-        blendMode: 'Alpha',
-        opacity: 0.65,
-        cullMode: 'None',
-    },
-
-    // Red border: base color, same opacity steps as the arrow it outlines.
-    trailBorder0: {
-        diffuseColor: colors.primary,
-        lightingModel: 'Constant',
-        blendMode: 'Alpha',
-        opacity: 1.0,
-        cullMode: 'None',
-    },
-    trailBorder1: {
-        diffuseColor: colors.primary,
-        lightingModel: 'Constant',
-        blendMode: 'Alpha',
-        opacity: 0.85,
-        cullMode: 'None',
-    },
-    trailBorder2: {
-        diffuseColor: colors.primary,
-        lightingModel: 'Constant',
-        blendMode: 'Alpha',
-        opacity: 0.65,
-        cullMode: 'None',
-    },
-
-    beaconCrystal: {
-        diffuseColor: '#E8B923',   // Glowing WMSU Gold
-        lightingModel: 'Constant',
-    },
-    beaconBase: {
-        diffuseColor: colors.primary,
-        lightingModel: 'Constant',
-    },
     textMaterial: {
-        diffuseColor: '#FFFFFF',
+        diffuseColor: colors.white,
     },
-    goldTextMaterial: {
-        diffuseColor: '#E8B923',
-    }
 });
+getBrandVisuals(colors.primary);
 
 // ── AR Animation Definitions ─────────────────────────────────────────────────
 ViroAnimations.registerAnimations({
