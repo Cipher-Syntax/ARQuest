@@ -36,6 +36,8 @@ import { useAuth } from "../hooks/useAuth";
 import { api } from "../services";
 import { useThemeColors, useThemeValue } from "../context/ThemeContext";
 import { useThemedStyles } from "../hooks/useThemedStyles";
+import DatePickerModal from "../components/ui/DatePickerModal";
+import { formatDateDisplay, getAdultCutoffDate } from "../utils/date";
 import { fonts } from "../constants/typography";
 import { LinearGradient } from "expo-linear-gradient";
 import { customAlert as Alert } from "../components/ui/CustomAlert";
@@ -95,6 +97,7 @@ export default function AccountSettingsScreen() {
     const [middleInitial, setMiddleInitial] = useState(user?.middle_initial || "");
     const [lastName, setLastName] = useState(user?.last_name || "");
     const [birthdate, setBirthdate] = useState(user?.birthdate || "");
+    const [showBirthdatePicker, setShowBirthdatePicker] = useState(false);
     const [isSavingProfile, setIsSavingProfile] = useState(false);
 
     // Change Password state
@@ -144,7 +147,7 @@ export default function AccountSettingsScreen() {
         try {
             const res = await api.patch("/api/auth/me/", {
                 first_name: firstName.trim(),
-                middle_initial: middleInitial.toUpperCase().slice(0, 5),
+                middle_initial: middleInitial.toUpperCase().slice(0, 1),
                 last_name: lastName.trim(),
                 birthdate: birthdate || null,
             });
@@ -382,11 +385,7 @@ export default function AccountSettingsScreen() {
                         <View style={styles.fieldTextWrap}>
                             <Text style={styles.fieldLabel}>Birthdate</Text>
                             <Text style={styles.fieldValue}>
-                                {user?.birthdate ? new Date(user.birthdate).toLocaleDateString(undefined, {
-                                    year: "numeric",
-                                    month: "short",
-                                    day: "numeric",
-                                }) : "Not set"}
+                                {user?.birthdate ? formatDateDisplay(user.birthdate) : "Not set"}
                             </Text>
                         </View>
                     </View>
@@ -629,10 +628,10 @@ export default function AccountSettingsScreen() {
                             <TextInput
                                 style={styles.input}
                                 value={middleInitial}
-                                onChangeText={(text) => setMiddleInitial(text.toUpperCase().slice(0, 5))}
+                                onChangeText={(text) => setMiddleInitial(text.toUpperCase())}
                                 placeholder="M.I."
                                 placeholderTextColor={colors.textMuted}
-                                maxLength={5}
+                                maxLength={1}
                             />
                         </View>
 
@@ -648,16 +647,42 @@ export default function AccountSettingsScreen() {
                         </View>
 
                         <View style={styles.formGroup}>
-                            <Text style={styles.inputLabel}>BIRTHDATE (YYYY-MM-DD)</Text>
-                            <TextInput
-                                style={styles.input}
-                                value={birthdate}
-                                onChangeText={setBirthdate}
-                                placeholder="YYYY-MM-DD"
-                                placeholderTextColor={colors.textMuted}
-                                keyboardType="numeric"
-                            />
+                            <Text style={styles.inputLabel}>BIRTHDATE</Text>
+                            <TouchableOpacity
+                                onPress={() => setShowBirthdatePicker(true)}
+                                style={styles.inputContainer}
+                                accessibilityRole="button"
+                                accessibilityLabel="Select birthdate"
+                            >
+                                <Text
+                                    style={[
+                                        styles.inputText,
+                                        !birthdate && styles.inputPlaceholder,
+                                    ]}
+                                >
+                                    {birthdate
+                                        ? formatDateDisplay(birthdate)
+                                        : "Select Birthdate"}
+                                </Text>
+                                <ChevronRight
+                                    size={16}
+                                    color={colors.textMuted}
+                                />
+                            </TouchableOpacity>
                         </View>
+
+                        {showBirthdatePicker && (
+                            <DatePickerModal
+                                value={birthdate}
+                                title="Select Birthdate"
+                                maximumDate={getAdultCutoffDate()}
+                                onCancel={() => setShowBirthdatePicker(false)}
+                                onConfirm={(selectedBirthdate) => {
+                                    setBirthdate(selectedBirthdate);
+                                    setShowBirthdatePicker(false);
+                                }}
+                            />
+                        )}
 
                         <View style={styles.modalActions}>
                             <TouchableOpacity
@@ -1186,6 +1211,26 @@ const createStyles = (colors, spacing, radius, typography) => StyleSheet.create(
         fontFamily: fonts.body.regular,
         fontSize: 13.5,
         color: colors.textPrimary,
+    },
+    inputContainer: {
+        flexDirection: "row",
+        alignItems: "center",
+        justifyContent: "space-between",
+        backgroundColor: "#F9FAFB",
+        borderWidth: 1,
+        borderColor: "#E5E7EB",
+        borderRadius: 6,
+        paddingHorizontal: 12,
+        paddingVertical: 10,
+    },
+    inputText: {
+        flex: 1,
+        fontFamily: fonts.body.regular,
+        fontSize: 13.5,
+        color: colors.textPrimary,
+    },
+    inputPlaceholder: {
+        color: colors.textMuted,
     },
     inputWithIconWrap: {
         flexDirection: "row",

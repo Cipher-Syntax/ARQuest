@@ -16,9 +16,11 @@ import { useBrandTheme } from "../../hooks/useBrandTheme";
 import { useThemeColors } from "../../context/ThemeContext";
 import { useThemedStyles } from "../../hooks/useThemedStyles";
 import { useBottomInset } from "../../components/ui/SafeAreaSheet";
-import { Eye, EyeOff, Check, X } from "lucide-react-native";
+import { Calendar, Eye, EyeOff, Check, X } from "lucide-react-native";
 import { useAuth } from "../../hooks/useAuth";
 import ARButton from "../../components/ar/ARButton";
+import DatePickerModal from "../../components/ui/DatePickerModal";
+import { formatDateDisplay, getAdultCutoffDate } from "../../utils/date";
 import { fonts } from "../../constants/typography";
 
 export default function RegisterScreen() {
@@ -44,6 +46,7 @@ export default function RegisterScreen() {
     const [showConfirmPassword, setShowConfirmPassword] = useState(false);
     const [error, setError] = useState("");
     const [fieldErrors, setFieldErrors] = useState({});
+    const [showBirthdatePicker, setShowBirthdatePicker] = useState(false);
 
     const isLengthValid = formData.password.length >= 8;
     const isUpperValid = /[A-Z]/.test(formData.password);
@@ -89,7 +92,7 @@ export default function RegisterScreen() {
                 Object.entries(validationDetails).forEach(([key, value]) => {
                     const message = Array.isArray(value) ? value[0] : value;
                     if (typeof message === "string") {
-                        if (["username", "email", "password", "password_confirm"].includes(key)) {
+                        if (["username", "email", "password", "password_confirm", "birthdate"].includes(key)) {
                             newFieldErrors[key] = message;
                         } else if (["non_field_errors", "detail"].includes(key)) {
                             generalValidationMessage = message;
@@ -206,7 +209,7 @@ export default function RegisterScreen() {
                             <Text style={styles.optionalLabel}>Optional</Text>
 
                             <View style={styles.nameRow}>
-                                <View style={[styles.inputWrapper, { flex: 1 }]}>
+                                <View style={[styles.inputWrapper, styles.nameField]}>
                                     <View style={styles.inputContainer}>
                                         <TextInput
                                             style={styles.input}
@@ -219,21 +222,21 @@ export default function RegisterScreen() {
                                         />
                                     </View>
                                 </View>
-                                <View style={[styles.inputWrapper, { flex: 0.3, marginHorizontal: 6 }]}>
-                                    <View style={styles.inputContainer}>
+                                <View style={[styles.inputWrapper, styles.middleInitialField]}>
+                                    <View style={[styles.inputContainer, styles.middleInitialContainer]}>
                                         <TextInput
-                                            style={styles.input}
+                                            style={[styles.input, styles.middleInitialInput]}
                                             placeholder="M.I."
                                             placeholderTextColor="#94A3B8"
                                             value={formData.middle_initial}
                                             onChangeText={(text) =>
-                                                handleChange("middle_initial", text.toUpperCase().slice(0, 5))
+                                                handleChange("middle_initial", text.toUpperCase())
                                             }
-                                            maxLength={5}
+                                            maxLength={1}
                                         />
                                     </View>
                                 </View>
-                                <View style={[styles.inputWrapper, { flex: 1 }]}>
+                                <View style={[styles.inputWrapper, styles.nameField]}>
                                     <View style={styles.inputContainer}>
                                         <TextInput
                                             style={styles.input}
@@ -248,26 +251,48 @@ export default function RegisterScreen() {
                                 </View>
                             </View>
 
-                            {/* Birthdate field */}
+                            {/* Birthdate field - Calendar Picker */}
                             <View style={styles.inputWrapper}>
-                                <View style={[styles.inputContainer, fieldErrors.birthdate && styles.inputError]}>
-                                    <TextInput
-                                        style={styles.input}
-                                        placeholder="Birthdate (YYYY-MM-DD)"
-                                        placeholderTextColor="#94A3B8"
-                                        value={formData.birthdate}
-                                        onChangeText={(text) =>
-                                            handleChange("birthdate", text)
-                                        }
-                                        keyboardType="numeric"
-                                    />
-                                </View>
+                                <TouchableOpacity
+                                    onPress={() => setShowBirthdatePicker(true)}
+                                    style={[
+                                        styles.inputContainer,
+                                        fieldErrors.birthdate && styles.inputError,
+                                    ]}
+                                    accessibilityRole="button"
+                                    accessibilityLabel="Select birthdate"
+                                >
+                                    <Text
+                                        style={[
+                                            styles.birthdateText,
+                                            !formData.birthdate && styles.inputPlaceholder,
+                                        ]}
+                                    >
+                                        {formData.birthdate
+                                            ? formatDateDisplay(formData.birthdate)
+                                            : "Select Birthdate"}
+                                    </Text>
+                                    <Calendar color="#94A3B8" size={18} />
+                                </TouchableOpacity>
                                 {fieldErrors.birthdate && (
                                     <Text style={styles.errorText}>
                                         {fieldErrors.birthdate}
                                     </Text>
                                 )}
                             </View>
+
+                            {showBirthdatePicker && (
+                                <DatePickerModal
+                                    value={formData.birthdate}
+                                    title="Select Birthdate"
+                                    maximumDate={getAdultCutoffDate()}
+                                    onCancel={() => setShowBirthdatePicker(false)}
+                                    onConfirm={(birthdate) => {
+                                        handleChange("birthdate", birthdate);
+                                        setShowBirthdatePicker(false);
+                                    }}
+                                />
+                            )}
 
                             <View style={styles.inputWrapper}>
                                 <View style={[styles.inputContainer, fieldErrors.password && styles.inputError]}>
@@ -516,6 +541,28 @@ const createStyles = (colors, spacing, radius, typography) => StyleSheet.create(
         flexDirection: 'row',
         alignItems: 'flex-start',
         marginBottom: 15,
+    },
+    nameField: {
+        flex: 1,
+    },
+    middleInitialField: {
+        width: 64,
+        marginHorizontal: 6,
+    },
+    middleInitialContainer: {
+        paddingHorizontal: 8,
+    },
+    middleInitialInput: {
+        textAlign: 'center',
+    },
+    inputPlaceholder: {
+        color: '#94A3B8',
+    },
+    birthdateText: {
+        flex: 1,
+        fontFamily: fonts.body.regular,
+        fontSize: 16,
+        color: '#0F172A',
     },
     mainButton: {
         borderRadius: 6,
