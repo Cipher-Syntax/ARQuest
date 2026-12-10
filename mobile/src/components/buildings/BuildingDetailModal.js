@@ -1,7 +1,9 @@
 import React from "react";
-import { View, Text, TouchableOpacity, Modal, ShieldAlert } from "react-native";
+import { View, Text, TouchableOpacity, Modal } from "react-native";
+import { ShieldAlert } from "lucide-react-native";
 import { customAlert as Alert } from "../../components/ui/CustomAlert";
 import { ModalSafeArea, BottomSheetSurface } from "../../components/ui/SafeAreaSheet";
+import { toRgba } from "../../utils/color";
 
 /**
  * Building Detail Modal: 2×2 tactical action grid (3D Model, Virtual Tour, 360° Panorama, Take Quiz).
@@ -88,9 +90,17 @@ export function BuildingDetailModal({
                                 </Text>
                             </View>
                         ) : isMaintenance ? (
-                            <View style={[styles.restrictedContainer, { borderColor: "#f97316", backgroundColor: "#fff7ed" }]}>
-                                <ShieldAlert color="#f97316" size={20} style={{ marginBottom: 4 }} />
-                                <Text style={[styles.restrictedText, { color: "#c2410c" }]}>
+                            <View
+                                style={[
+                                    styles.restrictedContainer,
+                                    {
+                                        borderColor: colors.warning,
+                                        backgroundColor: toRgba(colors.warning, 0.1),
+                                    },
+                                ]}
+                            >
+                                <ShieldAlert color={colors.warning} size={20} style={{ marginBottom: 4 }} />
+                                <Text style={[styles.restrictedText, { color: colors.warning }]}>
                                     Under Maintenance / Construction
                                 </Text>
                             </View>
